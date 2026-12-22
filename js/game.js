@@ -122,9 +122,9 @@
     state.railConflicts = {};
     state.selectedNodeId = null;
     state.draggingNode = null;
-    state.temperature = state.level.baseTemp || 420;
+    state.temperature = state.level.baseTemp || 380;
     state.windForce = 0;
-    state.adjustmentsLeft = state.level.maxAdjustments ?? null;
+    state.adjustmentsLeft = null; // Unlimited attempts
     state.score = 0;
     state.popups = [];
     window.soundManager.startMusic();
@@ -279,13 +279,13 @@
       }
     }
 
-    const base = state.level.baseTemp || 420;
+    const base = state.level.baseTemp || 380;
     if (hasConflict) {
-      state.temperature += 24 * dt;
+      state.temperature += 8 * dt;
     } else if (allAligned) {
-      state.temperature = Math.max(base, state.temperature - 32 * dt);
+      state.temperature = Math.max(base, state.temperature - 40 * dt);
     } else {
-      state.temperature += 3 * dt;
+      state.temperature += 1 * dt;
     }
     updateHUD();
   }
@@ -293,19 +293,7 @@
   function update(dt) {
     if (gameState !== 'PLAYING') return;
     state.elapsed += dt;
-    if (state.level.timeLimit && state.elapsed >= state.level.timeLimit) {
-      window.soundManager.playDeath();
-      gameState = 'GAMEOVER';
-      showScreen('gameover');
-      return;
-    }
-
-    // Wind system (gentle, fair push)
-    const wm = state.level.windMode || 'none';
-    if (wm === 'none') state.windForce = 0;
-    else if (wm === 'periodic') state.windForce = Math.sin(state.elapsed * 0.7) > 0.3 ? 40 : 0;
-    else if (wm === 'shifting') state.windForce = Math.sin(state.elapsed * 0.5) * 50;
-    else if (wm === 'rapid') state.windForce = Math.sin(state.elapsed * 1.2) * 70;
+    state.windForce = 0; // Calm desert breeze
 
     // Malfunctioning nodes
     for (const n of state.level.nodes) {
@@ -488,8 +476,8 @@
       }
     }
 
-    // Check Hazards (Lava, Beams, Moving Obstacles, Overheat, Fall out of bounds)
-    let dead = p.y > state.level.height + 60 || state.temperature >= 1100;
+    // Check Hazards (Lava, Beams, Overheat, Fall out of bounds)
+    let dead = p.y > state.level.height + 60 || state.temperature >= 1300;
     if (!dead) {
       for (const obs of state.level.obstacles) {
         const ox = obs.x1 + (obs.x2 - obs.x1) * obs.progress;
