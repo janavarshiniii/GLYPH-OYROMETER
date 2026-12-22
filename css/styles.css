@@ -242,6 +242,16 @@ h2 {
   text-shadow: 0 0 8px rgba(45, 226, 230, 0.5);
 }
 
+.temp-warn {
+  color: var(--orange) !important;
+  text-shadow: 0 0 10px rgba(255, 107, 43, 0.8);
+}
+
+.temp-crit {
+  color: var(--danger) !important;
+  text-shadow: 0 0 12px rgba(255, 68, 56, 0.95);
+}
+
 .hud-title {
   font-size: 0.9rem;
   font-weight: 700;

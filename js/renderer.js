@@ -38,6 +38,9 @@ class GameRenderer {
     // Parallax Distant Pyramids & Monoliths
     this.drawParallax(ctx, w, h, camX);
 
+    // Animated Desert Winds
+    this.drawDesertWind(ctx, w, h);
+
     // Apply Camera + Screen Shake
     const shakeX = state.shake > 0 ? (Math.random() - 0.5) * state.shake : 0;
     const shakeY = state.shake > 0 ? (Math.random() - 0.5) * state.shake : 0;
@@ -47,17 +50,24 @@ class GameRenderer {
 
     // 2. Energy Rails (tracks behind platforms)
     for (const rail of level.rails) {
-      this.drawRailTrack(ctx, rail, state.obeliskMap);
+      this.drawRailTrack(ctx, rail, state.obeliskMap, state.railConflicts);
     }
 
-    // 3. Sandstone Platforms
+    // 3. Sandstone Platforms (including crumbling)
     for (const plat of level.platforms) {
-      this.drawSandstone(ctx, plat);
+      if (!plat.collapsed) {
+        this.drawSandstone(ctx, plat);
+      }
     }
 
-    // 4. Moving Rail Platforms
+    // 4. Moving Rail Platforms & Moving Obstacles
     for (const rail of level.rails) {
-      this.drawRailPlatform(ctx, rail, state.obeliskMap);
+      this.drawRailPlatform(ctx, rail, state.obeliskMap, state.railConflicts);
+    }
+    if (level.obstacles) {
+      for (const obs of level.obstacles) {
+        this.drawObstacle(ctx, obs);
+      }
     }
 
     // 5. Thermal Gates & Beams
@@ -70,10 +80,15 @@ class GameRenderer {
       if (!isOff) this.drawBeam(ctx, beam);
     }
 
-    // 6. Glyph Obelisks
+    // 6. Glyph Obelisks & Thermal Nodes
     for (const ob of level.obelisks) {
       const near = Math.hypot(state.player.x + state.player.w / 2 - ob.x, state.player.y + state.player.h / 2 - ob.y) < 85;
       this.drawObelisk(ctx, ob, near);
+    }
+    if (level.nodes) {
+      for (const node of level.nodes) {
+        this.drawNode(ctx, node, state.selectedNodeId === node.id);
+      }
     }
 
     // 7. Exit Sun Gate Portal
@@ -105,7 +120,25 @@ class GameRenderer {
 
     this.drawPlayer(ctx, state.player);
 
+    // Dynamic Lighting: Player Pyrometer Staff Glow
+    const staffX = state.player.x + state.player.w / 2 + state.player.facing * 12;
+    const staffY = state.player.y + 8;
+    const staffGlow = ctx.createRadialGradient(staffX, staffY, 4, staffX, staffY, 95);
+    staffGlow.addColorStop(0, 'rgba(255, 140, 40, 0.25)');
+    staffGlow.addColorStop(1, 'rgba(255, 140, 40, 0)');
+    ctx.fillStyle = staffGlow;
+    ctx.beginPath();
+    ctx.arc(staffX, staffY, 95, 0, Math.PI * 2);
+    ctx.fill();
+
     ctx.restore();
+
+    // Critical Temperature Screen Warning Vignette
+    if (state.temperature >= 850) {
+      const pulse = 0.15 + 0.15 * Math.sin(this.time * 8);
+      ctx.fillStyle = `rgba(255, 50, 30, ${pulse})`;
+      ctx.fillRect(0, 0, w, h);
+    }
   }
 
   isObeliskActive(map, id, invert) {
@@ -137,34 +170,140 @@ class GameRenderer {
   }
 
   drawSandstone(ctx, p) {
-    const grad = ctx.createLinearGradient(p.x, p.y, p.x, p.y + p.h);
-    grad.addColorStop(0, '#d8a657');
-    grad.addColorStop(0.2, '#b8823c');
+    const isCrumbling = p.type === 'crumbling';
+    const shakeX = isCrumbling && p.crumbleTimer > 0 ? (Math.random() - 0.5) * 4 : 0;
+    const x = p.x + shakeX;
+    const y = p.y;
+
+    const grad = ctx.createLinearGradient(x, y, x, y + p.h);
+    grad.addColorStop(0, isCrumbling ? '#c88c4b' : '#d8a657');
+    grad.addColorStop(0.2, isCrumbling ? '#9a6128' : '#b8823c');
     grad.addColorStop(1, '#6e471c');
     ctx.fillStyle = grad;
-    ctx.fillRect(p.x, p.y, p.w, p.h);
+    ctx.fillRect(x, y, p.w, p.h);
 
     // Top highlight bevel
-    ctx.fillStyle = '#f2c97d';
-    ctx.fillRect(p.x, p.y, p.w, 4);
+    ctx.fillStyle = isCrumbling ? '#ff9f43' : '#f2c97d';
+    ctx.fillRect(x, y, p.w, 4);
 
     // Ancient block seams
     ctx.strokeStyle = 'rgba(46, 26, 8, 0.45)';
     ctx.lineWidth = 2;
-    ctx.strokeRect(p.x, p.y, p.w, p.h);
+    ctx.strokeRect(x, y, p.w, p.h);
 
     const step = 64;
     ctx.beginPath();
-    for (let bx = p.x + step; bx < p.x + p.w; bx += step) {
-      ctx.moveTo(bx, p.y);
-      ctx.lineTo(bx, p.y + Math.min(p.h, 36));
+    for (let bx = x + step; bx < x + p.w; bx += step) {
+      ctx.moveTo(bx, y);
+      ctx.lineTo(bx, y + Math.min(p.h, 36));
+    }
+    if (isCrumbling) {
+      // Cracks on collapsing platforms
+      ctx.moveTo(x + p.w * 0.3, y);
+      ctx.lineTo(x + p.w * 0.4, y + p.h * 0.6);
+      ctx.moveTo(x + p.w * 0.7, y + p.h);
+      ctx.lineTo(x + p.w * 0.6, y + p.h * 0.4);
     }
     ctx.stroke();
   }
 
-  drawRailTrack(ctx, r, obMap) {
+  drawDesertWind(ctx, w, h) {
+    ctx.strokeStyle = 'rgba(245, 210, 150, 0.12)';
+    ctx.lineWidth = 1.5;
+    for (let i = 0; i < 10; i++) {
+      const y = ((i * 97 + this.time * 12) % h);
+      const x = ((this.time * (140 + i * 25) + i * 230) % (w + 200)) - 150;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + 90 + (i % 3) * 30, y - 4);
+      ctx.stroke();
+    }
+  }
+
+  drawObstacle(ctx, obs) {
+    const cx = obs.x1 + (obs.x2 - obs.x1) * obs.progress + obs.w / 2;
+    const cy = obs.y1 + (obs.y2 - obs.y1) * obs.progress + obs.h / 2;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(this.time * 4);
+
+    ctx.fillStyle = '#ff4438';
+    ctx.fillRect(-obs.w / 2, -obs.h / 2, obs.w, obs.h);
+    ctx.strokeStyle = '#ffd166';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(-obs.w / 2, -obs.h / 2, obs.w, obs.h);
+    ctx.restore();
+  }
+
+  drawNode(ctx, node, isSelected) {
+    const colorMap = {
+      cyan: '#2de2e6',
+      orange: '#ff6b2b',
+      gold: '#f5b942'
+    };
+    const col = colorMap[node.color] || '#2de2e6';
+    const aligned = node.rotation === node.targetRotation;
+
+    ctx.save();
+    ctx.translate(node.x, node.y);
+
+    // Glow halo
+    const grad = ctx.createRadialGradient(0, 0, 4, 0, 0, 32);
+    grad.addColorStop(0, col);
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.globalAlpha = 0.35;
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, 32, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    // Selection or alignment ring
+    if (isSelected) {
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 22, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (aligned && node.railId) {
+      ctx.strokeStyle = '#4ade80';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 20, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Rotate inner glyph
+    ctx.rotate((node.rotation * Math.PI) / 180);
+    ctx.fillStyle = '#10213e';
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Direction pointer inside node
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.moveTo(0, -11);
+    ctx.lineTo(6, 4);
+    ctx.lineTo(-6, 4);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  drawRailTrack(ctx, r, obMap, railConflicts) {
+    const conflict = railConflicts && railConflicts[r.id];
     const active = !r.obeliskId || !!obMap[r.obeliskId];
-    ctx.strokeStyle = active ? 'rgba(45, 226, 230, 0.65)' : 'rgba(100, 120, 150, 0.35)';
+    if (conflict) {
+      ctx.strokeStyle = Math.sin(this.time * 16) > 0 ? '#ff4438' : '#ffae00';
+    } else {
+      ctx.strokeStyle = active ? 'rgba(45, 226, 230, 0.65)' : 'rgba(100, 120, 150, 0.35)';
+    }
     ctx.lineWidth = 4;
     ctx.setLineDash([10, 8]);
     ctx.beginPath();
@@ -174,18 +313,19 @@ class GameRenderer {
     ctx.setLineDash([]);
   }
 
-  drawRailPlatform(ctx, r, obMap) {
+  drawRailPlatform(ctx, r, obMap, railConflicts) {
+    const conflict = railConflicts && railConflicts[r.id];
     const active = !r.obeliskId || !!obMap[r.obeliskId];
     const cx = r.x1 + (r.x2 - r.x1) * r.progress;
     const cy = r.y1 + (r.y2 - r.y1) * r.progress;
 
-    ctx.fillStyle = '#243b55';
+    ctx.fillStyle = conflict ? '#5a1a1a' : '#243b55';
     ctx.fillRect(cx, cy, r.w, r.h);
 
-    ctx.fillStyle = active ? '#2de2e6' : '#586e85';
+    ctx.fillStyle = conflict ? '#ff4438' : (active ? '#2de2e6' : '#586e85');
     ctx.fillRect(cx + 4, cy + 4, r.w - 8, 4);
 
-    ctx.strokeStyle = active ? '#f5b942' : '#3a4b61';
+    ctx.strokeStyle = conflict ? '#ffae00' : (active ? '#f5b942' : '#3a4b61');
     ctx.lineWidth = 2;
     ctx.strokeRect(cx, cy, r.w, r.h);
   }

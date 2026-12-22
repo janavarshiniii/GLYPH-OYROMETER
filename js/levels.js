@@ -6,12 +6,13 @@ window.LEVELS = [
     difficulty: 'MEDIUM',
     width: 1600,
     height: 900,
+    baseTemp: 420,
     spawn: { x: 90, y: 660 },
     portal: { x: 1440, y: 310, w: 64, h: 90 },
     platforms: [
       { x: 0, y: 740, w: 420, h: 160, type: 'sandstone' },
       { x: 420, y: 820, w: 500, h: 80, type: 'sandstone' },
-      { x: 540, y: 640, w: 150, h: 28, type: 'sandstone' },
+      { x: 540, y: 640, w: 150, h: 28, type: 'crumbling' },
       { x: 920, y: 740, w: 680, h: 160, type: 'sandstone' },
       { x: 1080, y: 570, w: 180, h: 28, type: 'sandstone' },
       { x: 1320, y: 400, w: 280, h: 40, type: 'sandstone' },
@@ -24,9 +25,16 @@ window.LEVELS = [
       { id: 'ob1', x: 280, y: 490, active: false, isCore: true },
       { id: 'ob2', x: 1160, y: 500, active: false, isCore: true }
     ],
+    nodes: [
+      { id: 'n1', x: 180, y: 700, color: 'cyan', rotation: 90, targetRotation: 0, railId: null },
+      { id: 'n2', x: 1010, y: 700, color: 'orange', rotation: 180, targetRotation: 0, railId: null }
+    ],
+    obstacles: [
+      { x1: 720, y1: 520, x2: 720, y2: 720, w: 28, h: 28, speed: 0.9, progress: 0 }
+    ],
     rails: [
-      { x1: 480, y1: 680, x2: 830, y2: 680, w: 110, h: 22, obeliskId: 'ob1', speed: 0.45, progress: 0 },
-      { x1: 1280, y1: 570, x2: 1280, y2: 400, w: 90, h: 22, obeliskId: 'ob2', speed: 0.5, progress: 0 }
+      { id: 'r1', expectedColor: 'cyan', x1: 480, y1: 680, x2: 830, y2: 680, w: 110, h: 22, obeliskId: 'ob1', speed: 0.45, progress: 0 },
+      { id: 'r2', expectedColor: 'orange', x1: 1280, y1: 570, x2: 1280, y2: 400, w: 90, h: 22, obeliskId: 'ob2', speed: 0.5, progress: 0 }
     ],
     gates: [],
     beams: []
@@ -37,6 +45,7 @@ window.LEVELS = [
     difficulty: 'MEDIUM',
     width: 1800,
     height: 950,
+    baseTemp: 460,
     spawn: { x: 80, y: 690 },
     portal: { x: 1640, y: 260, w: 64, h: 90 },
     platforms: [
@@ -73,6 +82,7 @@ window.LEVELS = [
     difficulty: 'MEDIUM-HARD',
     width: 1900,
     height: 1000,
+    baseTemp: 500,
     spawn: { x: 90, y: 740 },
     portal: { x: 1740, y: 210, w: 64, h: 90 },
     platforms: [
@@ -112,6 +122,7 @@ window.LEVELS = [
     difficulty: 'HARD',
     width: 2100,
     height: 1050,
+    baseTemp: 540,
     spawn: { x: 80, y: 780 },
     portal: { x: 1940, y: 180, w: 64, h: 90 },
     platforms: [
@@ -151,6 +162,7 @@ window.LEVELS = [
     difficulty: 'HARD',
     width: 2300,
     height: 1100,
+    baseTemp: 580,
     spawn: { x: 90, y: 820 },
     portal: { x: 2140, y: 170, w: 64, h: 90 },
     platforms: [

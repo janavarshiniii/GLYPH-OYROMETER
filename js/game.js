@@ -18,6 +18,7 @@
   const hudGlyphs = document.getElementById('hud-glyphs');
   const hudLevelName = document.getElementById('hud-level-name');
   const hudTime = document.getElementById('hud-time');
+  const hudTemp = document.getElementById('hud-temp');
   const levelGrid = document.getElementById('level-grid');
 
   // Settings
@@ -37,6 +38,10 @@
   let state = {
     level: null,
     obeliskMap: {},
+    railConflicts: {},
+    selectedNodeId: null,
+    draggingNode: null,
+    temperature: 420,
     portalUnlocked: false,
     elapsed: 0,
     shake: 0,
@@ -96,7 +101,13 @@
     const template = window.LEVELS[idx];
     // Deep clone level state
     state.level = JSON.parse(JSON.stringify(template));
+    state.level.nodes = state.level.nodes || [];
+    state.level.obstacles = state.level.obstacles || [];
     state.obeliskMap = {};
+    state.railConflicts = {};
+    state.selectedNodeId = null;
+    state.draggingNode = null;
+    state.temperature = state.level.baseTemp || 420;
     state.level.obelisks.forEach(o => {
       state.obeliskMap[o.id] = o.active;
     });
@@ -137,6 +148,11 @@
     const totalCore = lvl.obelisks.filter(o => o.isCore).length;
     hudGlyphs.textContent = `${activeCount} / ${totalCore}`;
     hudTime.textContent = formatTime(state.elapsed);
+    const tempVal = Math.round(state.temperature);
+    hudTemp.textContent = `${tempVal}°C`;
+    hudTemp.classList.remove('temp-warn', 'temp-crit');
+    if (tempVal >= 880) hudTemp.classList.add('temp-crit');
+    else if (tempVal >= 750) hudTemp.classList.add('temp-warn');
   }
 
   function formatTime(sec) {
@@ -200,10 +216,42 @@
     return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
   }
 
+  function evaluateRailsAndTemp(dt) {
+    state.railConflicts = {};
+    const railNodes = {};
+    let hasConflict = false;
+    let allAligned = state.level.nodes.length > 0;
+
+    for (const n of state.level.nodes) {
+      if (n.railId) {
+        if (!railNodes[n.railId]) railNodes[n.railId] = [];
+        if (railNodes[n.railId].includes(n.color)) {
+          state.railConflicts[n.railId] = true;
+          hasConflict = true;
+        }
+        railNodes[n.railId].push(n.color);
+      }
+      const rail = state.level.rails.find(r => r.id === n.railId);
+      if (!rail || rail.expectedColor !== n.color || n.rotation !== n.targetRotation) {
+        allAligned = false;
+      }
+    }
+
+    const base = state.level.baseTemp || 420;
+    if (hasConflict) {
+      state.temperature += 45 * dt;
+    } else if (allAligned) {
+      state.temperature = Math.max(base, state.temperature - 28 * dt);
+    } else {
+      state.temperature += 5 * dt;
+    }
+    updateHUD();
+  }
+
   function update(dt) {
     if (gameState !== 'PLAYING') return;
     state.elapsed += dt;
-    hudTime.textContent = formatTime(state.elapsed);
+    evaluateRailsAndTemp(dt);
 
     if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 24);
 
@@ -297,8 +345,37 @@
       p.vy += 1800 * dt;
     }
 
+    // Update moving obstacles
+    for (const obs of state.level.obstacles) {
+      if (obs.dir === undefined) obs.dir = 1;
+      obs.progress += obs.dir * obs.speed * dt;
+      if (obs.progress >= 1) { obs.progress = 1; obs.dir = -1; }
+      if (obs.progress <= 0) { obs.progress = 0; obs.dir = 1; }
+    }
+
+    // Update crumbling platforms
+    for (const plat of state.level.platforms) {
+      if (plat.type === 'crumbling') {
+        if (plat.collapsed) {
+          plat.respawnTimer -= dt;
+          if (plat.respawnTimer <= 0) {
+            plat.collapsed = false;
+            plat.crumbleTimer = 0;
+          }
+        } else if (plat.triggered) {
+          plat.crumbleTimer += dt;
+          if (plat.crumbleTimer >= 0.75) {
+            plat.collapsed = true;
+            plat.triggered = false;
+            plat.respawnTimer = 3.0;
+            spawnParticles(plat.x + plat.w / 2, plat.y + plat.h / 2, '#d8a657', 12);
+          }
+        }
+      }
+    }
+
     // Gather solid colliders
-    const solids = [...state.level.platforms, ...activeRailPlatforms];
+    const solids = [...state.level.platforms.filter(pl => !pl.collapsed), ...activeRailPlatforms];
     for (const g of state.level.gates) {
       const isOpen = g.invert ? !state.obeliskMap[g.obeliskId] : !!state.obeliskMap[g.obeliskId];
       if (!isOpen) solids.push(g);
@@ -328,6 +405,7 @@
           p.onGround = true;
           p.coyoteTimer = 0.1;
           if (s.dx) p.x += s.dx;
+          if (s.type === 'crumbling') s.triggered = true;
         } else if (p.vy < 0) {
           p.y = s.y + s.h;
           p.vy = 0;
@@ -335,8 +413,15 @@
       }
     }
 
-    // Check Hazards (Lava, Beams, Fall out of bounds)
-    let dead = p.y > state.level.height + 60;
+    // Check Hazards (Lava, Beams, Moving Obstacles, Overheat, Fall out of bounds)
+    let dead = p.y > state.level.height + 60 || state.temperature >= 1000;
+    if (!dead) {
+      for (const obs of state.level.obstacles) {
+        const ox = obs.x1 + (obs.x2 - obs.x1) * obs.progress;
+        const oy = obs.y1 + (obs.y2 - obs.y1) * obs.progress;
+        if (rectsOverlap(p, { x: ox, y: oy, w: obs.w, h: obs.h })) { dead = true; break; }
+      }
+    }
     if (!dead) {
       for (const l of state.level.lava) {
         if (rectsOverlap(p, l)) { dead = true; break; }
@@ -414,6 +499,22 @@
     if (e.code === 'KeyE' || e.code === 'KeyF') {
       triggerPulse();
     }
+    if (e.code === 'KeyQ' && gameState === 'PLAYING') {
+      let target = state.level.nodes.find(n => n.id === state.selectedNodeId);
+      if (!target && state.level.nodes.length > 0) {
+        const cx = state.player.x + state.player.w / 2;
+        const cy = state.player.y + state.player.h / 2;
+        target = state.level.nodes.reduce((best, n) =>
+          Math.hypot(cx - n.x, cy - n.y) < Math.hypot(cx - best.x, cy - best.y) ? n : best
+        );
+      }
+      if (target) {
+        target.rotation = (target.rotation + 90) % 360;
+        state.selectedNodeId = target.id;
+        window.soundManager.playClick();
+        spawnParticles(target.x, target.y, '#2de2e6', 6);
+      }
+    }
     if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && gameState === 'PLAYING') {
       const p = state.player;
       if (p.dashCooldown <= 0) {
@@ -437,6 +538,44 @@
 
   window.addEventListener('keyup', (e) => {
     keys[e.code] = false;
+  });
+
+  // Mouse Controls for Selecting & Moving Thermal Nodes
+  canvas.addEventListener('mousedown', (e) => {
+    if (gameState !== 'PLAYING') return;
+    const rect = canvas.getBoundingClientRect();
+    const wx = e.clientX - rect.left + state.camera.x;
+    const wy = e.clientY - rect.top + state.camera.y;
+    for (const node of state.level.nodes) {
+      if (Math.hypot(wx - node.x, wy - node.y) < 30) {
+        state.selectedNodeId = node.id;
+        state.draggingNode = node;
+        window.soundManager.playClick();
+        break;
+      }
+    }
+  });
+
+  canvas.addEventListener('mousemove', (e) => {
+    if (!state.draggingNode || gameState !== 'PLAYING') return;
+    const rect = canvas.getBoundingClientRect();
+    state.draggingNode.x = e.clientX - rect.left + state.camera.x;
+    state.draggingNode.y = e.clientY - rect.top + state.camera.y;
+  });
+
+  canvas.addEventListener('mouseup', () => {
+    if (!state.draggingNode) return;
+    const node = state.draggingNode;
+    node.railId = null;
+    for (const r of state.level.rails) {
+      const midX = (r.x1 + r.x2) / 2 + r.w / 2;
+      const midY = (r.y1 + r.y2) / 2 + r.h / 2;
+      if (Math.hypot(node.x - midX, node.y - midY) < 180) {
+        node.railId = r.id || null;
+        break;
+      }
+    }
+    state.draggingNode = null;
   });
 
   // UI Button Bindings
