@@ -42,6 +42,8 @@
     selectedNodeId: null,
     draggingNode: null,
     temperature: 420,
+    windForce: 0,
+    adjustmentsLeft: null,
     portalUnlocked: false,
     elapsed: 0,
     shake: 0,
@@ -108,6 +110,8 @@
     state.selectedNodeId = null;
     state.draggingNode = null;
     state.temperature = state.level.baseTemp || 420;
+    state.windForce = 0;
+    state.adjustmentsLeft = state.level.maxAdjustments ?? null;
     state.level.obelisks.forEach(o => {
       state.obeliskMap[o.id] = o.active;
     });
@@ -147,7 +151,12 @@
     const activeCount = lvl.obelisks.filter(o => o.isCore && o.active).length;
     const totalCore = lvl.obelisks.filter(o => o.isCore).length;
     hudGlyphs.textContent = `${activeCount} / ${totalCore}`;
-    hudTime.textContent = formatTime(state.elapsed);
+    if (lvl.timeLimit) {
+      const rem = Math.max(0, lvl.timeLimit - state.elapsed);
+      hudTime.textContent = formatTime(rem);
+    } else {
+      hudTime.textContent = formatTime(state.elapsed);
+    }
     const tempVal = Math.round(state.temperature);
     hudTemp.textContent = `${tempVal}°C`;
     hudTemp.classList.remove('temp-warn', 'temp-crit');
@@ -251,6 +260,27 @@
   function update(dt) {
     if (gameState !== 'PLAYING') return;
     state.elapsed += dt;
+    if (state.level.timeLimit && state.elapsed >= state.level.timeLimit) {
+      window.soundManager.playDeath();
+      gameState = 'GAMEOVER';
+      showScreen('gameover');
+      return;
+    }
+
+    // Wind system
+    const wm = state.level.windMode || 'none';
+    if (wm === 'none') state.windForce = 0;
+    else if (wm === 'periodic') state.windForce = Math.sin(state.elapsed * 0.7) > 0.3 ? 65 : 0;
+    else if (wm === 'shifting') state.windForce = Math.sin(state.elapsed * 0.5) * 85;
+    else if (wm === 'rapid') state.windForce = Math.sin(state.elapsed * 1.4) * 115;
+
+    // Malfunctioning nodes
+    for (const n of state.level.nodes) {
+      if (n.malfunction) {
+        n.malfunctioning = (state.elapsed % 7) > 5.5;
+      }
+    }
+
     evaluateRailsAndTemp(dt);
 
     if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 24);
@@ -323,7 +353,8 @@
       const targetVx = (moveRight ? 1 : 0) - (moveLeft ? 1 : 0);
       if (targetVx !== 0) p.facing = targetVx;
       const speed = 310;
-      p.vx += (targetVx * speed - p.vx) * Math.min(1, dt * 16);
+      const windPush = p.onGround ? 0 : state.windForce;
+      p.vx += (targetVx * speed + windPush - p.vx) * Math.min(1, dt * 16);
       p.vy += 1350 * dt; // Gravity
       if (p.vy > 850) p.vy = 850;
     }
@@ -508,7 +539,9 @@
           Math.hypot(cx - n.x, cy - n.y) < Math.hypot(cx - best.x, cy - best.y) ? n : best
         );
       }
-      if (target) {
+      if (target && !target.malfunctioning) {
+        if (state.adjustmentsLeft !== null && state.adjustmentsLeft <= 0) return;
+        if (state.adjustmentsLeft !== null) state.adjustmentsLeft--;
         target.rotation = (target.rotation + 90) % 360;
         state.selectedNodeId = target.id;
         window.soundManager.playClick();

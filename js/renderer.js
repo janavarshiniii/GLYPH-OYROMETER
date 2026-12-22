@@ -139,6 +139,26 @@ class GameRenderer {
       ctx.fillStyle = `rgba(255, 50, 30, ${pulse})`;
       ctx.fillRect(0, 0, w, h);
     }
+
+    // Tutorial Hint & Adjustments Counter
+    if (level.tutorialHint) {
+      ctx.fillStyle = 'rgba(9, 19, 38, 0.78)';
+      ctx.fillRect(w / 2 - 280, h - 48, 560, 32);
+      ctx.strokeStyle = 'rgba(45, 226, 230, 0.45)';
+      ctx.strokeRect(w / 2 - 280, h - 48, 560, 32);
+      ctx.fillStyle = '#2de2e6';
+      ctx.font = 'bold 12px Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(level.tutorialHint, w / 2, h - 28);
+    }
+    if (state.adjustmentsLeft !== null) {
+      ctx.fillStyle = 'rgba(9, 19, 38, 0.78)';
+      ctx.fillRect(24, h - 48, 190, 32);
+      ctx.fillStyle = state.adjustmentsLeft <= 5 ? '#ff4438' : '#f5b942';
+      ctx.font = 'bold 12px Segoe UI, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(`ADJUSTMENTS LEFT: ${state.adjustmentsLeft}`, 36, h - 28);
+    }
   }
 
   isObeliskActive(map, id, invert) {
