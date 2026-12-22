@@ -281,11 +281,11 @@
 
     const base = state.level.baseTemp || 420;
     if (hasConflict) {
-      state.temperature += 45 * dt;
+      state.temperature += 24 * dt;
     } else if (allAligned) {
-      state.temperature = Math.max(base, state.temperature - 28 * dt);
+      state.temperature = Math.max(base, state.temperature - 32 * dt);
     } else {
-      state.temperature += 5 * dt;
+      state.temperature += 3 * dt;
     }
     updateHUD();
   }
@@ -300,12 +300,12 @@
       return;
     }
 
-    // Wind system
+    // Wind system (gentle, fair push)
     const wm = state.level.windMode || 'none';
     if (wm === 'none') state.windForce = 0;
-    else if (wm === 'periodic') state.windForce = Math.sin(state.elapsed * 0.7) > 0.3 ? 65 : 0;
-    else if (wm === 'shifting') state.windForce = Math.sin(state.elapsed * 0.5) * 85;
-    else if (wm === 'rapid') state.windForce = Math.sin(state.elapsed * 1.4) * 115;
+    else if (wm === 'periodic') state.windForce = Math.sin(state.elapsed * 0.7) > 0.3 ? 40 : 0;
+    else if (wm === 'shifting') state.windForce = Math.sin(state.elapsed * 0.5) * 50;
+    else if (wm === 'rapid') state.windForce = Math.sin(state.elapsed * 1.2) * 70;
 
     // Malfunctioning nodes
     for (const n of state.level.nodes) {
@@ -407,7 +407,7 @@
     if (p.jumpBuffer > 0) p.jumpBuffer -= dt;
 
     if (p.jumpBuffer > 0 && p.coyoteTimer > 0) {
-      p.vy = -560;
+      p.vy = -580;
       p.onGround = false;
       p.coyoteTimer = 0;
       p.jumpBuffer = 0;
@@ -420,15 +420,15 @@
       p.vy += 1800 * dt;
     }
 
-    // Update moving obstacles
+    // Update moving obstacles (fair speed)
     for (const obs of state.level.obstacles) {
       if (obs.dir === undefined) obs.dir = 1;
-      obs.progress += obs.dir * obs.speed * dt;
+      obs.progress += obs.dir * obs.speed * 0.75 * dt;
       if (obs.progress >= 1) { obs.progress = 1; obs.dir = -1; }
       if (obs.progress <= 0) { obs.progress = 0; obs.dir = 1; }
     }
 
-    // Update crumbling platforms
+    // Update crumbling platforms (longer warning time)
     for (const plat of state.level.platforms) {
       if (plat.type === 'crumbling') {
         if (plat.collapsed) {
@@ -439,10 +439,10 @@
           }
         } else if (plat.triggered) {
           plat.crumbleTimer += dt;
-          if (plat.crumbleTimer >= 0.75) {
+          if (plat.crumbleTimer >= 1.35) {
             plat.collapsed = true;
             plat.triggered = false;
-            plat.respawnTimer = 3.0;
+            plat.respawnTimer = 2.2;
             spawnParticles(plat.x + plat.w / 2, plat.y + plat.h / 2, '#d8a657', 12);
           }
         }
@@ -489,7 +489,7 @@
     }
 
     // Check Hazards (Lava, Beams, Moving Obstacles, Overheat, Fall out of bounds)
-    let dead = p.y > state.level.height + 60 || state.temperature >= 1000;
+    let dead = p.y > state.level.height + 60 || state.temperature >= 1100;
     if (!dead) {
       for (const obs of state.level.obstacles) {
         const ox = obs.x1 + (obs.x2 - obs.x1) * obs.progress;
@@ -727,6 +727,14 @@
     window.soundManager.playClick();
     gameState = 'MENU';
     showScreen('menu');
+  });
+
+  document.getElementById('btn-hud-hint').addEventListener('click', () => {
+    window.soundManager.playClick();
+    if (gameState !== 'PLAYING') return;
+    const cx = state.player.x + state.player.w / 2;
+    const cy = state.player.y - 24;
+    addPopup(cx, cy, 'MATCH NODE COLORS TO RAILS & PRESS [E] AT OBELISKS', '#2de2e6');
   });
 
   document.getElementById('btn-hud-restart').addEventListener('click', () => {
