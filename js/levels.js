@@ -117,9 +117,7 @@ window.LEVELS = [
       { id: 'n5', x: 1180, y: 660, color: 'orange', rotation: 90, targetRotation: 0, railId: null },
       { id: 'n6', x: 1360, y: 500, color: 'gold', rotation: 180, targetRotation: 0, railId: null }
     ],
-    obstacles: [
-      { x1: 880, y1: 420, x2: 880, y2: 680, w: 28, h: 28, speed: 0.95, progress: 0 }
-    ],
+    obstacles: [],
     rails: [
       { id: 'r1', expectedColor: 'cyan', x1: 600, y1: 700, x2: 960, y2: 700, w: 110, h: 22, obeliskId: 'ob1', speed: 0.55, progress: 0 },
       { id: 'r2', expectedColor: 'gold', x1: 1490, y1: 540, x2: 1490, y2: 300, w: 96, h: 22, obeliskId: 'ob3', speed: 0.5, progress: 0 }
@@ -172,10 +170,7 @@ window.LEVELS = [
       { id: 'n7', x: 1520, y: 460, color: 'cyan', rotation: 270, targetRotation: 0, railId: null },
       { id: 'n8', x: 1620, y: 460, color: 'orange', rotation: 90, targetRotation: 0, railId: null }
     ],
-    obstacles: [
-      { x1: 540, y1: 560, x2: 540, y2: 760, w: 28, h: 28, speed: 1.0, progress: 0 },
-      { x1: 1120, y1: 440, x2: 1120, y2: 680, w: 28, h: 28, speed: 1.1, progress: 0.5 }
-    ],
+    obstacles: [],
     rails: [
       { id: 'r1', expectedColor: 'cyan', x1: 1080, y1: 500, x2: 1210, y2: 640, w: 96, h: 22, obeliskId: 'ob1', speed: 0.65, progress: 0 },
       { id: 'r2', expectedColor: 'orange', x1: 1660, y1: 500, x2: 1660, y2: 270, w: 96, h: 22, obeliskId: 'ob3', speed: 0.6, progress: 0 }
@@ -234,11 +229,7 @@ window.LEVELS = [
       { id: 'n9', x: 1510, y: 480, color: 'gold', rotation: 180, targetRotation: 0, railId: null },
       { id: 'n10', x: 1790, y: 340, color: 'cyan', rotation: 90, targetRotation: 0, railId: null }
     ],
-    obstacles: [
-      { x1: 520, y1: 520, x2: 520, y2: 760, w: 28, h: 28, speed: 1.15, progress: 0 },
-      { x1: 1080, y1: 460, x2: 1080, y2: 700, w: 28, h: 28, speed: 1.2, progress: 0.4 },
-      { x1: 1680, y1: 300, x2: 1680, y2: 540, w: 28, h: 28, speed: 1.25, progress: 0.8 }
-    ],
+    obstacles: [],
     rails: [
       { id: 'r1', expectedColor: 'cyan', x1: 750, y1: 650, x2: 880, y2: 540, w: 96, h: 22, obeliskId: 'ob1', speed: 0.7, progress: 0 },
       { id: 'r2', expectedColor: 'orange', x1: 1340, y1: 680, x2: 1480, y2: 520, w: 96, h: 22, obeliskId: 'ob3', speed: 0.65, progress: 0 },
