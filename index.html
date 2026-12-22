@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GLYPH PYROMETER (G1266)</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- In-Game HUD -->
+    <div id="hud" class="hud hidden">
+      <div class="hud-left">
+        <div class="hud-badge">
+          <span class="hud-label">CHAMBER</span>
+          <span id="hud-level" class="hud-value">01 / 05</span>
+        </div>
+        <div class="hud-badge">
+          <span class="hud-label">GLYPHS</span>
+          <span id="hud-glyphs" class="hud-value cyan-glow">0 / 0</span>
+        </div>
+      </div>
+      <div class="hud-center">
+        <div id="hud-level-name" class="hud-title">SUNKEN MONOLITH COURT</div>
+      </div>
+      <div class="hud-right">
+        <div class="hud-badge">
+          <span class="hud-label">TIME</span>
+          <span id="hud-time" class="hud-value">00:00</span>
+        </div>
+        <button id="btn-hud-pause" class="icon-btn" title="Pause (Esc / P)">
+          <span>❚❚</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Menu -->
+    <div id="screen-menu" class="screen active">
+      <div class="menu-backdrop"></div>
+      <div class="panel menu-panel">
+        <div class="game-tag">G1266 // ANCIENT THERMAL PUZZLE PLATFORMER</div>
+        <h1 class="game-title">GLYPH<br /><span>PYROMETER</span></h1>
+        <p class="game-subtitle">Harness the ancient thermal obelisks. Navigate the sandstone kiln courts.</p>
+        <div class="menu-buttons">
+          <button id="btn-play" class="btn btn-primary">PLAY</button>
+          <button id="btn-levels" class="btn btn-secondary">LEVEL SELECT</button>
+          <button id="btn-instructions" class="btn btn-secondary">INSTRUCTIONS</button>
+          <button id="btn-settings" class="btn btn-secondary">SETTINGS</button>
+        </div>
+        <div class="menu-footer">
+          <span>ARROW KEYS / WASD: MOVE &amp; JUMP</span>
+          <span>•</span>
+          <span>E / F: THERMAL PULSE</span>
+          <span>•</span>
+          <span>SHIFT: DASH</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Level Selection Screen -->
+    <div id="screen-levels" class="screen hidden">
+      <div class="panel wide-panel">
+        <div class="panel-header">
+          <h2>SELECT CHAMBER</h2>
+          <button id="btn-levels-back" class="btn btn-small">BACK</button>
+        </div>
+        <div id="level-grid" class="level-grid">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Instructions Screen -->
+    <div id="screen-instructions" class="screen hidden">
+      <div class="panel wide-panel">
+        <div class="panel-header">
+          <h2>INSTRUCTIONS</h2>
+          <button id="btn-instructions-back" class="btn btn-small">BACK</button>
+        </div>
+        <div class="instructions-grid">
+          <div class="inst-card">
+            <h3>MOVEMENT</h3>
+            <p><strong>A / D</strong> or <strong>← / →</strong> to run across sandstone ledges.</p>
+            <p><strong>W / ↑ / Space</strong> to jump. Hold longer for higher leaps.</p>
+            <p><strong>Shift</strong> to perform a quick <strong>Thermal Dash</strong> across gaps.</p>
+          </div>
+          <div class="inst-card">
+            <h3>THERMAL PYROMETER</h3>
+            <p>Press <strong>E</strong> or <strong>F</strong> near a <strong>Glyph Obelisk</strong> to emit a Thermal Pulse.</p>
+            <p>Activating obelisks powers <strong>Energy Rails</strong>, raises <strong>Sandstone Lifts</strong>, and opens <strong>Kiln Gates</strong>.</p>
+          </div>
+          <div class="inst-card">
+            <h3>HAZARDS &amp; GOAL</h3>
+            <p>Avoid molten <strong>Kiln Lava</strong> and <strong>Thermal Beams</strong>.</p>
+            <p>Activate all <strong>Core Glyphs</strong> in each chamber to unlock the <strong>Sun Gate</strong>.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Screen -->
+    <div id="screen-settings" class="screen hidden">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>SETTINGS</h2>
+          <button id="btn-settings-back" class="btn btn-small">BACK</button>
+        </div>
+        <div class="settings-list">
+          <div class="setting-row">
+            <label for="setting-sfx">Sound Effects</label>
+            <input type="checkbox" id="setting-sfx" checked />
+          </div>
+          <div class="setting-row">
+            <label for="setting-volume">Master Volume</label>
+            <input type="range" id="setting-volume" min="0" max="100" value="70" />
+          </div>
+          <div class="setting-row">
+            <label for="setting-shake">Screen Shake</label>
+            <input type="checkbox" id="setting-shake" checked />
+          </div>
+          <div class="setting-row">
+            <label for="setting-particles">High Particle Detail</label>
+            <input type="checkbox" id="setting-particles" checked />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Menu -->
+    <div id="screen-pause" class="screen hidden">
+      <div class="panel">
+        <h2>CHAMBER PAUSED</h2>
+        <div class="menu-buttons">
+          <button id="btn-resume" class="btn btn-primary">RESUME</button>
+          <button id="btn-restart-pause" class="btn btn-secondary">RESTART CHAMBER</button>
+          <button id="btn-pause-levels" class="btn btn-secondary">LEVEL SELECT</button>
+          <button id="btn-pause-menu" class="btn btn-secondary">MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div id="screen-gameover" class="screen hidden">
+      <div class="panel">
+        <div class="status-tag danger">THERMAL OVERLOAD</div>
+        <h2>CHAMBER FAILED</h2>
+        <p class="game-subtitle">The kiln claimed your pyrometer core.</p>
+        <div class="menu-buttons">
+          <button id="btn-retry" class="btn btn-primary">RETRY CHAMBER</button>
+          <button id="btn-gameover-levels" class="btn btn-secondary">LEVEL SELECT</button>
+          <button id="btn-gameover-menu" class="btn btn-secondary">MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Victory Screen -->
+    <div id="screen-victory" class="screen hidden">
+      <div class="panel">
+        <div class="status-tag success">CHAMBER CLEARED</div>
+        <h2 id="victory-title">SUN GATE UNLOCKED</h2>
+        <div class="victory-stats">
+          <div class="stat-box">
+            <span class="stat-label">TIME</span>
+            <span id="victory-time" class="stat-value">00:00</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">GLYPHS</span>
+            <span id="victory-glyphs" class="stat-value">3 / 3</span>
+          </div>
+        </div>
+        <div class="menu-buttons">
+          <button id="btn-next-level" class="btn btn-primary">NEXT CHAMBER</button>
+          <button id="btn-victory-levels" class="btn btn-secondary">LEVEL SELECT</button>
+          <button id="btn-victory-menu" class="btn btn-secondary">MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
