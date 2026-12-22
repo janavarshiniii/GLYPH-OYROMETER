@@ -38,12 +38,12 @@ window.LEVELS = [
   {
     id: 2,
     name: 'THE SHIFTING OBELISKS',
-    difficulty: 'MEDIUM',
+    difficulty: 'EASY-MEDIUM',
     width: 1800,
     height: 950,
-    baseTemp: 440,
-    windMode: 'periodic',
-    timeLimit: 120,
+    baseTemp: 410,
+    windMode: 'none',
+    tutorialHint: 'MATCH CYAN & ORANGE NODES TO RAILS • PRESS [E] AT BOTH OBELISKS',
     spawn: { x: 80, y: 690 },
     portal: { x: 1640, y: 260, w: 64, h: 90 },
     platforms: [
@@ -64,17 +64,13 @@ window.LEVELS = [
     ],
     nodes: [
       { id: 'n1', x: 160, y: 730, color: 'cyan', rotation: 90, targetRotation: 0, railId: null },
-      { id: 'n2', x: 240, y: 730, color: 'orange', rotation: 180, targetRotation: 0, railId: null },
-      { id: 'n3', x: 800, y: 520, color: 'gold', rotation: 270, targetRotation: 0, railId: null },
-      { id: 'n4', x: 1120, y: 620, color: 'cyan', rotation: 90, targetRotation: 0, railId: null }
+      { id: 'n2', x: 240, y: 730, color: 'orange', rotation: 0, targetRotation: 0, railId: null }
     ],
-    obstacles: [
-      { x1: 650, y1: 480, x2: 650, y2: 690, w: 26, h: 26, speed: 0.85, progress: 0 }
-    ],
+    obstacles: [],
     rails: [
-      { id: 'r1', expectedColor: 'cyan', x1: 600, y1: 660, x2: 720, y2: 560, w: 100, h: 22, obeliskId: 'ob1', speed: 0.55, progress: 0 },
-      { id: 'r2', expectedColor: 'orange', x1: 940, y1: 600, x2: 1060, y2: 660, w: 100, h: 22, obeliskId: 'ob1', speed: 0.5, progress: 0 },
-      { id: 'r3', expectedColor: 'gold', x1: 1320, y1: 720, x2: 1320, y2: 350, w: 110, h: 22, obeliskId: 'ob2', speed: 0.45, progress: 0 }
+      { id: 'r1', expectedColor: 'cyan', x1: 600, y1: 660, x2: 720, y2: 560, w: 100, h: 22, obeliskId: 'ob1', speed: 0.35, progress: 0 },
+      { id: 'r2', expectedColor: 'orange', x1: 940, y1: 600, x2: 1060, y2: 660, w: 100, h: 22, obeliskId: 'ob1', speed: 0.3, progress: 0 },
+      { id: 'r3', expectedColor: 'gold', x1: 1320, y1: 720, x2: 1320, y2: 350, w: 110, h: 22, obeliskId: 'ob2', speed: 0.3, progress: 0 }
     ],
     gates: [
       { x: 1480, y: 200, w: 26, h: 150, obeliskId: 'ob2', invert: false }
