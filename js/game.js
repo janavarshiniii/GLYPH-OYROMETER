@@ -19,6 +19,9 @@
   const hudLevelName = document.getElementById('hud-level-name');
   const hudTime = document.getElementById('hud-time');
   const hudTemp = document.getElementById('hud-temp');
+  const hudHpBar = document.getElementById('hud-hp-bar');
+  const hudEnergyBar = document.getElementById('hud-energy-bar');
+  const hudScore = document.getElementById('hud-score');
   const levelGrid = document.getElementById('level-grid');
 
   // Settings
@@ -30,6 +33,7 @@
   };
 
   let unlockedLevel = parseInt(localStorage.getItem('gp_unlocked') || '1', 10);
+  let progressData = JSON.parse(localStorage.getItem('gp_progress') || '{}');
   let currentLevelIdx = 0;
   let gameState = 'MENU'; // MENU, PLAYING, PAUSED, GAMEOVER, VICTORY
   let keys = {};
@@ -44,6 +48,8 @@
     temperature: 420,
     windForce: 0,
     adjustmentsLeft: null,
+    score: 0,
+    popups: [],
     portalUnlocked: false,
     elapsed: 0,
     shake: 0,
@@ -58,7 +64,10 @@
       coyoteTimer: 0,
       jumpBuffer: 0,
       dashTimer: 0,
-      dashCooldown: 0
+      dashCooldown: 0,
+      hp: 100,
+      energy: 100,
+      invuln: 0
     }
   };
 
@@ -81,12 +90,15 @@
     levelGrid.innerHTML = '';
     window.LEVELS.forEach((lvl, idx) => {
       const locked = idx + 1 > unlockedLevel;
+      const prog = progressData[lvl.id] || { stars: 0, bestScore: 0 };
+      const starStr = '★'.repeat(prog.stars) + '☆'.repeat(3 - prog.stars);
       const card = document.createElement('div');
       card.className = `level-card${locked ? ' locked' : ''}`;
       card.innerHTML = `
         <div class="level-num">0${lvl.id}</div>
         <div class="level-name">${lvl.name}</div>
         <div class="level-diff">${locked ? 'LOCKED' : lvl.difficulty}</div>
+        <div style="color:#f5b942;font-size:0.85rem;margin-top:4px;">${locked ? '' : starStr}</div>
       `;
       if (!locked) {
         card.addEventListener('click', () => {
@@ -112,6 +124,9 @@
     state.temperature = state.level.baseTemp || 420;
     state.windForce = 0;
     state.adjustmentsLeft = state.level.maxAdjustments ?? null;
+    state.score = 0;
+    state.popups = [];
+    window.soundManager.startMusic();
     state.level.obelisks.forEach(o => {
       state.obeliskMap[o.id] = o.active;
     });
@@ -133,7 +148,10 @@
       coyoteTimer: 0,
       jumpBuffer: 0,
       dashTimer: 0,
-      dashCooldown: 0
+      dashCooldown: 0,
+      hp: 100,
+      energy: 100,
+      invuln: 0
     };
 
     state.camera.x = Math.max(0, state.player.x - canvas.width / 2);
@@ -162,6 +180,9 @@
     hudTemp.classList.remove('temp-warn', 'temp-crit');
     if (tempVal >= 880) hudTemp.classList.add('temp-crit');
     else if (tempVal >= 750) hudTemp.classList.add('temp-warn');
+    hudHpBar.style.width = `${Math.max(0, state.player.hp)}%`;
+    hudEnergyBar.style.width = `${Math.max(0, state.player.energy)}%`;
+    hudScore.textContent = state.score;
   }
 
   function formatTime(sec) {
@@ -170,9 +191,18 @@
     return `${m}:${s}`;
   }
 
+  function addPopup(x, y, text, color = '#f5b942') {
+    state.popups.push({ x, y, text, color, life: 1.0, maxLife: 1.0 });
+  }
+
   function triggerPulse() {
     if (gameState !== 'PLAYING') return;
     const p = state.player;
+    if (p.energy < 20) {
+      addPopup(p.x, p.y - 10, 'LOW ENERGY', '#ff4438');
+      return;
+    }
+    p.energy = Math.max(0, p.energy - 20);
     const cx = p.x + p.w / 2;
     const cy = p.y + p.h / 2;
 
@@ -192,6 +222,8 @@
 
     if (hitAny) {
       window.soundManager.playObelisk();
+      state.score += 250;
+      addPopup(cx, cy - 20, '+250 OBELISK', '#2de2e6');
       if (settings.shake) state.shake = 6;
       const allCore = state.level.obelisks.filter(o => o.isCore).every(o => o.active);
       if (allCore && !state.portalUnlocked) {
@@ -291,6 +323,18 @@
       state.pulseRing.alpha -= dt * 2.8;
       if (state.pulseRing.alpha <= 0) state.pulseRing.active = false;
     }
+
+    // Update popups
+    for (let i = state.popups.length - 1; i >= 0; i--) {
+      state.popups[i].y -= 28 * dt;
+      state.popups[i].life -= dt;
+      if (state.popups[i].life <= 0) state.popups.splice(i, 1);
+    }
+
+    // Regenerate player energy & tick invulnerability
+    const p = state.player;
+    p.energy = Math.min(100, p.energy + 22 * dt);
+    if (p.invuln > 0) p.invuln -= dt;
 
     // Update particles
     for (let i = state.particles.length - 1; i >= 0; i--) {
@@ -475,10 +519,26 @@
     // Check Victory (Sun Gate)
     if (state.portalUnlocked && rectsOverlap(p, state.level.portal)) {
       window.soundManager.playVictory();
+      const timeBonus = Math.max(0, Math.round(300 - state.elapsed * 2));
+      const hpBonus = p.hp * 5;
+      const finalScore = state.score + timeBonus + hpBonus;
+      const stars = p.hp >= 80 && state.elapsed < 90 ? 3 : (p.hp >= 40 ? 2 : 1);
+
+      const prev = progressData[state.level.id] || { stars: 0, bestScore: 0 };
+      progressData[state.level.id] = {
+        stars: Math.max(prev.stars, stars),
+        bestScore: Math.max(prev.bestScore, finalScore)
+      };
+      localStorage.setItem('gp_progress', JSON.stringify(progressData));
+
       if (currentLevelIdx + 1 >= unlockedLevel && unlockedLevel < window.LEVELS.length) {
         unlockedLevel = currentLevelIdx + 2;
         localStorage.setItem('gp_unlocked', String(unlockedLevel));
       }
+      document.getElementById('victory-score').textContent = finalScore;
+      document.getElementById('victory-stars').textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+      document.getElementById('victory-reward').textContent =
+        stars === 3 ? 'REWARD: RADIANT SUNFORGE EMBLEM' : 'REWARD: SOLAR SHARD';
       document.getElementById('victory-time').textContent = formatTime(state.elapsed);
       document.getElementById('victory-glyphs').textContent = hudGlyphs.textContent;
       const nextBtn = document.getElementById('btn-next-level');
@@ -550,13 +610,17 @@
     }
     if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && gameState === 'PLAYING') {
       const p = state.player;
-      if (p.dashCooldown <= 0) {
+      if (p.dashCooldown <= 0 && p.energy >= 30) {
+        p.energy -= 30;
         p.dashTimer = 0.14;
         p.dashCooldown = 0.65;
         p.vx = p.facing * 720;
         window.soundManager.playDash();
         spawnParticles(p.x + p.w / 2, p.y + p.h / 2, '#2de2e6', 10);
       }
+    }
+    if (e.code === 'KeyR' && gameState === 'PLAYING') {
+      startLevel(currentLevelIdx);
     }
     if (e.code === 'Escape' || e.code === 'KeyP') {
       if (gameState === 'PLAYING') {
@@ -643,6 +707,10 @@
     showScreen('menu');
   });
 
+  document.getElementById('btn-hud-restart').addEventListener('click', () => {
+    window.soundManager.playClick();
+    startLevel(currentLevelIdx);
+  });
   document.getElementById('btn-hud-pause').addEventListener('click', () => {
     window.soundManager.playClick();
     gameState = 'PAUSED';
