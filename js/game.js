@@ -10,6 +10,7 @@
     instructions: document.getElementById('screen-instructions'),
     settings: document.getElementById('screen-settings'),
     pause: document.getElementById('screen-pause'),
+    homeConfirm: document.getElementById('screen-home-confirm'),
     gameover: document.getElementById('screen-gameover'),
     victory: document.getElementById('screen-victory')
   };
@@ -704,6 +705,27 @@
   });
   document.getElementById('btn-settings-back').addEventListener('click', () => {
     window.soundManager.playClick();
+    showScreen('menu');
+  });
+
+  document.getElementById('btn-hud-home').addEventListener('click', () => {
+    window.soundManager.playClick();
+    if (gameState === 'PLAYING') {
+      gameState = 'PAUSED';
+      showScreen('homeConfirm');
+    } else {
+      gameState = 'MENU';
+      showScreen('menu');
+    }
+  });
+  document.getElementById('btn-home-continue').addEventListener('click', () => {
+    window.soundManager.playClick();
+    gameState = 'PLAYING';
+    showScreen(null);
+  });
+  document.getElementById('btn-home-confirm').addEventListener('click', () => {
+    window.soundManager.playClick();
+    gameState = 'MENU';
     showScreen('menu');
   });
 
