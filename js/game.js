@@ -385,7 +385,6 @@
     }
 
     // Player Movement & Physics
-    const p = state.player;
     const moveLeft = keys['ArrowLeft'] || keys['KeyA'];
     const moveRight = keys['ArrowRight'] || keys['KeyD'];
     const jumpHeld = keys['ArrowUp'] || keys['KeyW'] || keys['Space'];
@@ -679,7 +678,8 @@
   // UI Button Bindings
   document.getElementById('btn-play').addEventListener('click', () => {
     window.soundManager.playClick();
-    startLevel(Math.min(unlockedLevel - 1, window.LEVELS.length - 1));
+    renderLevelSelect();
+    showScreen('levels');
   });
   document.getElementById('btn-levels').addEventListener('click', () => {
     window.soundManager.playClick();
