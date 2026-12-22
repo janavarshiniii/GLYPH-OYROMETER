@@ -120,6 +120,18 @@ class GameRenderer {
 
     this.drawPlayer(ctx, state.player);
 
+    // Floating Feedback Popups
+    if (state.popups) {
+      for (const pop of state.popups) {
+        ctx.globalAlpha = Math.max(0, pop.life / pop.maxLife);
+        ctx.fillStyle = pop.color;
+        ctx.font = 'bold 13px Segoe UI, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(pop.text, pop.x, pop.y);
+      }
+      ctx.globalAlpha = 1;
+    }
+
     // Dynamic Lighting: Player Pyrometer Staff Glow
     const staffX = state.player.x + state.player.w / 2 + state.player.facing * 12;
     const staffY = state.player.y + 8;
