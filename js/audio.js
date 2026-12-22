@@ -4,6 +4,8 @@ class SoundManager {
     this.ctx = null;
     this.enabled = true;
     this.volume = 0.7;
+    this.musicTimer = null;
+    this.musicStep = 0;
   }
 
   init() {
@@ -91,6 +93,24 @@ class SoundManager {
 
   playClick() {
     this.playTone(620, 420, 0.06, 'sine', 0.12);
+  }
+
+  startMusic() {
+    if (this.musicTimer) return;
+    const scale = [146.83, 174.61, 196.0, 220.0, 261.63, 293.66]; // D minor pentatonic
+    this.musicTimer = setInterval(() => {
+      if (!this.enabled) return;
+      const note = scale[(this.musicStep * 2 + (this.musicStep % 3)) % scale.length];
+      this.playTone(note, note * 0.99, 0.55, 'sine', 0.045);
+      this.musicStep++;
+    }, 650);
+  }
+
+  stopMusic() {
+    if (this.musicTimer) {
+      clearInterval(this.musicTimer);
+      this.musicTimer = null;
+    }
   }
 }
 
