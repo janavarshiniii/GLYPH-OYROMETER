@@ -252,6 +252,47 @@ h2 {
   text-shadow: 0 0 12px rgba(255, 68, 56, 0.95);
 }
 
+.hud-bar-badge {
+  min-width: 105px;
+}
+
+.bar-track {
+  width: 84px;
+  height: 8px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 4px;
+  overflow: hidden;
+  margin-top: 4px;
+}
+
+.bar-fill {
+  height: 100%;
+  transition: width 0.15s ease;
+}
+
+.hp-fill {
+  background: linear-gradient(90deg, #ff4438, #4ade80);
+}
+
+.energy-fill {
+  background: linear-gradient(90deg, #2de2e6, #f5b942);
+}
+
+.victory-stars-row {
+  font-size: 2.2rem;
+  letter-spacing: 8px;
+  color: var(--gold);
+  text-shadow: 0 0 16px rgba(245, 185, 66, 0.7);
+  margin: 10px 0 4px;
+}
+
+.reward-tag {
+  font-size: 0.78rem;
+  letter-spacing: 2px;
+  color: var(--cyan);
+  font-weight: 700;
+}
+
 .hud-title {
   font-size: 0.9rem;
   font-weight: 700;

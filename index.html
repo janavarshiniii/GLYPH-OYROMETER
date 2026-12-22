@@ -17,6 +17,14 @@
           <span class="hud-label">CHAMBER</span>
           <span id="hud-level" class="hud-value">01 / 05</span>
         </div>
+        <div class="hud-badge hud-bar-badge">
+          <span class="hud-label">HEALTH</span>
+          <div class="bar-track"><div id="hud-hp-bar" class="bar-fill hp-fill" style="width:100%"></div></div>
+        </div>
+        <div class="hud-badge hud-bar-badge">
+          <span class="hud-label">ENERGY</span>
+          <div class="bar-track"><div id="hud-energy-bar" class="bar-fill energy-fill" style="width:100%"></div></div>
+        </div>
         <div class="hud-badge">
           <span class="hud-label">GLYPHS</span>
           <span id="hud-glyphs" class="hud-value cyan-glow">0 / 0</span>
@@ -31,9 +39,16 @@
       </div>
       <div class="hud-right">
         <div class="hud-badge">
+          <span class="hud-label">SCORE</span>
+          <span id="hud-score" class="hud-value">0</span>
+        </div>
+        <div class="hud-badge">
           <span class="hud-label">TIME</span>
           <span id="hud-time" class="hud-value">00:00</span>
         </div>
+        <button id="btn-hud-restart" class="icon-btn" title="Instant Restart (R)">
+          <span>↻</span>
+        </button>
         <button id="btn-hud-pause" class="icon-btn" title="Pause (Esc / P)">
           <span>❚❚</span>
         </button>
@@ -168,7 +183,13 @@
       <div class="panel">
         <div class="status-tag success">CHAMBER CLEARED</div>
         <h2 id="victory-title">SUN GATE UNLOCKED</h2>
+        <div id="victory-stars" class="victory-stars-row">★★★</div>
+        <div id="victory-reward" class="reward-tag">REWARD: SOLAR SHARD</div>
         <div class="victory-stats">
+          <div class="stat-box">
+            <span class="stat-label">SCORE</span>
+            <span id="victory-score" class="stat-value">0</span>
+          </div>
           <div class="stat-box">
             <span class="stat-label">TIME</span>
             <span id="victory-time" class="stat-value">00:00</span>
