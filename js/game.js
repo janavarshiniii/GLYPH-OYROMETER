@@ -395,7 +395,7 @@
     if (p.jumpBuffer > 0) p.jumpBuffer -= dt;
 
     if (p.jumpBuffer > 0 && p.coyoteTimer > 0) {
-      p.vy = -580;
+      p.vy = -610;
       p.onGround = false;
       p.coyoteTimer = 0;
       p.jumpBuffer = 0;
@@ -416,24 +416,11 @@
       if (obs.progress <= 0) { obs.progress = 0; obs.dir = 1; }
     }
 
-    // Update crumbling platforms (longer warning time)
+    // Keep all platforms solid (no disappearing platforms)
     for (const plat of state.level.platforms) {
       if (plat.type === 'crumbling') {
-        if (plat.collapsed) {
-          plat.respawnTimer -= dt;
-          if (plat.respawnTimer <= 0) {
-            plat.collapsed = false;
-            plat.crumbleTimer = 0;
-          }
-        } else if (plat.triggered) {
-          plat.crumbleTimer += dt;
-          if (plat.crumbleTimer >= 1.35) {
-            plat.collapsed = true;
-            plat.triggered = false;
-            plat.respawnTimer = 2.2;
-            spawnParticles(plat.x + plat.w / 2, plat.y + plat.h / 2, '#d8a657', 12);
-          }
-        }
+        plat.type = 'sandstone';
+        plat.collapsed = false;
       }
     }
 
