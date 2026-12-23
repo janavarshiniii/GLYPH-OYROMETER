@@ -45,15 +45,14 @@ window.LEVELS = [
     windMode: 'periodic',
     timeLimit: 120,
     spawn: { x: 80, y: 690 },
-    portal: { x: 1640, y: 390, w: 64, h: 90 },
+    portal: { x: 1640, y: 430, w: 64, h: 90 },
     platforms: [
-      { x: 0, y: 770, w: 340, h: 180, type: 'sandstone' },
+      { x: 0, y: 770, w: 420, h: 180, type: 'sandstone' },
       { x: 340, y: 860, w: 1140, h: 90, type: 'sandstone' },
-      { x: 420, y: 660, w: 160, h: 28, type: 'sandstone' },
-      { x: 740, y: 560, w: 180, h: 28, type: 'sandstone' },
-      { x: 1080, y: 660, w: 180, h: 28, type: 'sandstone' },
-      { x: 1480, y: 770, w: 320, h: 180, type: 'sandstone' },
-      { x: 1480, y: 480, w: 320, h: 40, type: 'sandstone' }
+      { x: 420, y: 680, w: 240, h: 28, type: 'sandstone' },
+      { x: 720, y: 610, w: 260, h: 28, type: 'sandstone' },
+      { x: 1040, y: 660, w: 260, h: 28, type: 'sandstone' },
+      { x: 1340, y: 520, w: 460, h: 430, type: 'sandstone' }
     ],
     lava: [
       { x: 340, y: 825, w: 1140, h: 45 }
@@ -76,12 +75,8 @@ window.LEVELS = [
       { id: 'r2', expectedColor: 'orange', x1: 940, y1: 600, x2: 1060, y2: 660, w: 100, h: 22, obeliskId: 'ob1', speed: 0.5, progress: 0 },
       { id: 'r3', expectedColor: 'gold', x1: 1320, y1: 720, x2: 1320, y2: 350, w: 110, h: 22, obeliskId: 'ob2', speed: 0.45, progress: 0 }
     ],
-    gates: [
-      { x: 1480, y: 200, w: 26, h: 150, obeliskId: 'ob2', invert: false }
-    ],
-    beams: [
-      { x: 820, y: 320, w: 18, h: 240, obeliskId: 'ob1', invert: false }
-    ]
+    gates: [],
+    beams: []
   },
   {
     id: 3,

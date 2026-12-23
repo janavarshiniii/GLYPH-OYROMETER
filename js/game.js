@@ -127,6 +127,7 @@
     state.adjustmentsLeft = null; // Unlimited attempts
     state.score = 0;
     state.popups = [];
+    state.checkpoint = { x: state.level.spawn.x, y: state.level.spawn.y };
     window.soundManager.startMusic();
     state.level.obelisks.forEach(o => {
       state.obeliskMap[o.id] = o.active;
@@ -223,6 +224,7 @@
 
     if (hitAny) {
       window.soundManager.playObelisk();
+      state.checkpoint = { x: p.x, y: p.y };
       state.score += 250;
       addPopup(cx, cy - 20, '+250 OBELISK', '#2de2e6');
       if (settings.shake) state.shake = 6;
@@ -486,8 +488,14 @@
 
     if (dead) {
       window.soundManager.playDeath();
-      gameState = 'GAMEOVER';
-      showScreen('gameover');
+      // Respawn at last checkpoint with unlimited attempts
+      p.x = state.checkpoint.x;
+      p.y = state.checkpoint.y;
+      p.vx = 0;
+      p.vy = 0;
+      p.hp = 100;
+      state.temperature = state.level.baseTemp || 380;
+      addPopup(p.x + p.w / 2, p.y - 16, 'RESPAWNED AT CHECKPOINT', '#2de2e6');
       return;
     }
 
