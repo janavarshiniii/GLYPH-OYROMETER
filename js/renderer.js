@@ -60,14 +60,9 @@ class GameRenderer {
       }
     }
 
-    // 4. Moving Rail Platforms & Moving Obstacles
+    // 4. Moving Rail Platforms
     for (const rail of level.rails) {
       this.drawRailPlatform(ctx, rail, state.obeliskMap, state.railConflicts);
-    }
-    if (level.obstacles) {
-      for (const obs of level.obstacles) {
-        this.drawObstacle(ctx, obs);
-      }
     }
 
     // 5. Thermal Gates & Beams
